@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bot Admin Panel</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --sidebar-w: 220px;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #111827; }
+
+    /* -- LOGIN ----------------------------------- */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    }
+    .login-box {
+      background: white; border-radius: 14px; padding: 36px 32px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.10); width: 340px;
+    }
+    .login-box h2 { font-size: 1.2rem; margin-bottom: 20px; color: #1f2937; }
+    .login-box label { display: block; font-size: .82rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+    .login-box input {
+      width: 100%; padding: 9px 12px; border: 1.5px solid #d1d5db; border-radius: 8px;
+      font-size: .95rem; margin-bottom: 14px;
+    }
+    .login-box input:focus { outline: none; border-color: var(--accent); }
+    .login-box button { width: 100%; }
+
+    /* -- LAYOUT ---------------------------------- */
+    #app { display: none; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: var(--sidebar-w);
+      background: #1e293b; color: #e2e8f0; display: flex; flex-direction: column;
+      padding: 0; z-index: 100;
+    }
+    .sidebar-header {
+      padding: 20px 18px 18px; border-bottom: 1px solid #334155;
+      font-size: .95rem; font-weight: 700; display: flex; align-items: center; gap: 8px;
+    }
+    .sidebar nav { flex: 1; padding: 10px 0; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 11px 18px; cursor: pointer; font-size: .9rem; transition: background .15s;
+      border-left: 3px solid transparent; user-select: none;
+    }
+    .nav-item:hover { background: #334155; }
+    .nav-item.active { background: #334155; border-left-color: var(--accent); color: white; }
+    .nav-icon { font-size: 1.1rem; }
+
+    .main {
+      margin-left: var(--sidebar-w); padding: 28px 28px 60px; min-height: 100vh;
+    }
+    .page { display: none; max-width: 700px; }
+    .page.active { display: block; }
+
+    /* -- CARDS ----------------------------------- */
+    .card {
+      background: white; border-radius: 12px; padding: 22px 22px;
+      margin-bottom: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.07);
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; color: #1f2937; }
+
+    /* -- FORM ------------------------------------ */
+    label { display: block; font-size: .82rem; font-weight: 600; color: #374151; margin-bottom: 5px; }
+    input[type="text"], input[type="password"], textarea {
+      width: 100%; padding: 8px 11px; border: 1.5px solid #d1d5db; border-radius: 8px;
+      font-size: .92rem; font-family: inherit; transition: border-color .15s;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    textarea { resize: vertical; line-height: 1.6; }
+    .hint { font-size: .78rem; color: #6b7280; margin-bottom: 12px; }
+
+    /* -- BUTTONS --------------------------------- */
+    .btn {
+      padding: 9px 18px; border: none; border-radius: 8px; font-size: .88rem;
+      font-weight: 600; cursor: pointer; transition: opacity .15s, transform .1s; font-family: inherit;
+    }
+    .btn:hover { opacity: .88; } .btn:active { transform: scale(.98); }
+    .btn-primary  { background: var(--accent); color: white; }
+    .btn-full     { width: 100%; }
+    .btn-remove   { background: #fef2f2; color: var(--danger); border: 1.5px solid #fca5a5; padding: 5px 10px; font-size: .78rem; border-radius: 6px; }
+    .btn-add      { background: #f0fdf4; color: var(--success); border: 1.5px solid #86efac; padding: 7px 14px; font-size: .83rem; border-radius: 8px; margin-top: 6px; }
+    .btn-confirm  { background: #dcfce7; color: var(--success); border: 1.5px solid #86efac; padding: 6px 14px; font-size: .82rem; border-radius: 6px; font-weight: 600; }
+    .btn-confirmed { background: #f3f4f6; color: #9ca3af; border: 1.5px solid #e5e7eb; padding: 6px 14px; font-size: .82rem; border-radius: 6px; cursor: default; }
+
+    /* -- STATUS ---------------------------------- */
+    .status { padding: 9px 13px; border-radius: 8px; font-size: .85rem; margin-top: 10px; display: none; }
+    .status.ok    { background: #dcfce7; color: #15803d; display: block; }
+    .status.error { background: #fee2e2; color: #b91c1c; display: block; }
+
+    /* -- DRAMA ROWS ------------------------------ */
+    .drama-item { background: #f8fafc; border: 1.5px solid #e5e7eb; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+    .drama-row1 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .drama-num  { font-size: .78rem; color: #9ca3af; min-width: 22px; }
+    .drama-row1 input { flex: 1; }
+
+    /* -- PAYMENTS -------------------------------- */
+    .payments-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .payments-header h2 { font-size: 1.1rem; font-weight: 700; }
+    .badge { display: inline-block; background: #fee2e2; color: var(--danger); border-radius: 99px; padding: 1px 9px; font-size: .75rem; font-weight: 700; margin-left: 6px; }
+    .badge.ok { background: #dcfce7; color: var(--success); }
+
+    .payment-card {
+      background: white; border-radius: 12px; padding: 16px 18px;
+      margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.07);
+      display: flex; gap: 14px; align-items: flex-start;
+    }
+    .payment-thumb {
+      width: 72px; height: 72px; border-radius: 8px; object-fit: cover;
+      border: 1.5px solid #e5e7eb; cursor: pointer; flex-shrink: 0; background: #f3f4f6;
+    }
+    .payment-info { flex: 1; }
+    .payment-info .name { font-weight: 700; font-size: .95rem; }
+    .payment-info .meta { font-size: .8rem; color: #6b7280; margin: 3px 0 8px; }
+    .payment-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* -- LIGHTBOX -------------------------------- */
+    #lightbox {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85);
+      z-index: 999; align-items: center; justify-content: center;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 90vw; max-height: 90vh; border-radius: 10px; }
+    #lightbox-close {
+      position: absolute; top: 18px; right: 22px; color: white; font-size: 2rem;
+      cursor: pointer; line-height: 1;
+    }
+
+    .empty-state { text-align: center; color: #9ca3af; padding: 40px 0; font-size: .95rem; }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h2>&#x1F916; Bot Admin Panel</h2>
+    <label for="pw">Password</label>
+    <input type="password" id="pw" placeholder="Admin password..." />
+    <button class="btn btn-primary" onclick="login()">Login</button>
+    <div class="status" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav class="sidebar">
+    <div class="sidebar-header">&#x1F916; Admin Panel</div>
+    <nav>
+      <div class="nav-item active" onclick="showPage('bot-edit')" id="nav-bot-edit">
+        <span class="nav-icon">&#x270F;&#xFE0F;</span> Bot Edit
+      </div>
+      <div class="nav-item" onclick="showPage('payments')" id="nav-payments">
+        <span class="nav-icon">&#x1F4B3;</span> Payments
+        <span class="badge" id="pending-badge" style="display:none">0</span>
+      </div>
+    </nav>
+  </nav>
+
+  <main class="main">
+
+    <!-- BOT EDIT PAGE -->
+    <div class="page active" id="page-bot-edit">
+
+      <!-- MAIN MENU BUTTONS -->
+      <div class="card">
+        <div class="card-title">&#x1F4AC; Main Menu Button Labels</div>
+        <p class="hint">These are the two buttons users see when they first start the bot.</p>
+        <label>VIP Button Text</label>
+        <input type="text" id="vip-btn-text" placeholder="e.g. &#x1F451; VIP Channel" />
+        <br /><br />
+        <label>Drama Button Text</label>
+        <input type="text" id="drama-btn-text" placeholder="e.g. &#x1F3AC; Single Drama Channel" />
+      </div>
+
+      <!-- VIP -->
+      <div class="card">
+        <div class="card-title">&#x1F451; VIP Membership</div>
+        <label>Description <span class="hint" style="display:inline">(shown when user taps VIP)</span></label>
+        <textarea id="vip-desc" rows="7"></textarea>
+        <br /><br />
+        <label>Private VIP Channel Link</label>
+        <input type="text" id="vip-link" placeholder="https://t.me/+xxxxxxxx" />
+      </div>
+
+      <!-- PAYMENT DETAILS -->
+      <div class="card">
+        <div class="card-title">&#x1F3E6; Payment Details</div>
+        <p class="hint">Shown to users after they choose any drama or VIP &mdash; bank account, instructions, etc.</p>
+        <textarea id="payment-details" rows="5" placeholder="Bank: Example Bank&#10;Account: 000-000-000&#10;Name: Your Name"></textarea>
+      </div>
+
+      <!-- DRAMA LIST -->
+      <div class="card">
+        <div class="card-title">&#x1F3AC; Drama List</div>
+        <p class="hint">Each drama shows its name as a button, and description to the user when tapped.</p>
+        <div id="drama-list"></div>
+        <button class="btn btn-add" onclick="addDrama()">+ Add Drama</button>
+      </div>
+
+      <!-- SAVE -->
+      <div class="card">
+        <button class="btn btn-primary btn-full" onclick="saveSettings()">&#x1F4BE; Save All Changes</button>
+        <div class="status" id="save-status"></div>
+      </div>
+
+    </div>
+
+    <!-- PAYMENTS PAGE -->
+    <div class="page" id="page-payments">
+      <div class="payments-header">
+        <h2>&#x1F4B3; Payments</h2>
+        <button class="btn btn-primary" onclick="loadPayments()" style="padding:7px 14px;font-size:.82rem;">&#x21BB; Refresh</button>
+      </div>
+      <div id="payments-list"><div class="empty-state">Loading...</div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox()">
+  <span id="lightbox-close">&times;</span>
+  <img id="lightbox-img" src="" alt="Payment screenshot" />
+</div>
+
+<script>
+  let pw = '';
+  let counter = Date.now();
+
+  function showStatus(id, msg, type) {
+    const el = document.getElementById(id);
+    el.textContent = msg;
+    el.className = 'status ' + type;
+    if (type === 'ok') setTimeout(() => { el.className = 'status'; }, 3000);
+  }
+
+  function showPage(name) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    document.getElementById('nav-' + name).classList.add('active');
+    if (name === 'payments') loadPayments();
+  }
+
+  async function login() {
+    pw = document.getElementById('pw').value;
+    let res;
+    try {
+      res = await fetch('/api/settings', { headers: { Authorization: 'Bearer ' + pw } });
+    } catch { showStatus('login-err', 'Cannot reach server.', 'error'); return; }
+    if (res.status === 401) { showStatus('login-err', 'Wrong password.', 'error'); return; }
+    if (!res.ok) { showStatus('login-err', 'Server error.', 'error'); return; }
+    const data = await res.json();
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    populateForm(data);
+    loadPayments();
+  }
+  document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+  function populateForm(s) {
+    document.getElementById('vip-btn-text').value = s.vipButtonText || '';
+    document.getElementById('drama-btn-text').value = s.dramaButtonText || '';
+    document.getElementById('vip-desc').value = s.vipDescription;
+    document.getElementById('vip-link').value = s.vipChannelLink || '';
+    document.getElementById('payment-details').value = s.paymentDetails || '';
+    const list = document.getElementById('drama-list');
+    list.innerHTML = '';
+    s.dramaList.forEach(d => addDramaRow(d.id, d.name, d.description || '', d.channelLink || '', d.price || ''));
+    updateNumbers();
+  }
+
+  function addDramaRow(id, name, desc, link, price) {
+    const wrap = document.getElementById('drama-list');
+    const div = document.createElement('div');
+    div.className = 'drama-item';
+    div.dataset.id = id;
+
+    div.innerHTML = `
+      <div class="drama-row1">
+        <span class="drama-num"></span>
+        <input type="text" placeholder="Drama name..." value="${escHtml(name)}" class="drama-name" />
+        <button class="btn btn-remove" onclick="this.closest('.drama-item').remove(); updateNumbers()">Remove</button>
+      </div>
+      <div style="margin-bottom:8px">
+        <label style="font-size:.78rem;margin-bottom:3px">Short description</label>
+        <input type="text" placeholder="Brief description..." value="${escHtml(desc)}" class="drama-desc" />
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:0">
+        <div style="flex:0 0 140px">
+          <label style="font-size:.78rem;margin-bottom:3px">Price</label>
+          <input type="text" placeholder="e.g. $4.99" value="${escHtml(price || '')}" class="drama-price" />
+        </div>
+        <div style="flex:1">
+          <label style="font-size:.78rem;margin-bottom:3px">Private channel link</label>
+          <input type="text" placeholder="https://t.me/+xxxxxx" value="${escHtml(link || '')}" class="drama-link" />
+        </div>
+      </div>`;
+
+    wrap.appendChild(div);
+    updateNumbers();
+  }
+
+  function addDrama() {
+    addDramaRow('new_' + (++counter), '', '', '', '');
+    document.querySelectorAll('#drama-list .drama-name')[
+      document.querySelectorAll('#drama-list .drama-name').length - 1
+    ].focus();
+  }
+
+  function updateNumbers() {
+    document.querySelectorAll('#drama-list .drama-item .drama-num')
+      .forEach((el, i) => { el.textContent = (i + 1) + '.'; });
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function saveSettings() {
+    const vipDesc = document.getElementById('vip-desc').value.trim();
+    const vipLink = document.getElementById('vip-link').value.trim();
+    const paymentDetails = document.getElementById('payment-details').value.trim();
+    if (!vipDesc) { showStatus('save-status', 'VIP description cannot be empty.', 'error'); return; }
+
+    const dramaList = [];
+    for (const item of document.querySelectorAll('#drama-list .drama-item')) {
+      const name  = item.querySelector('.drama-name').value.trim();
+      const desc  = item.querySelector('.drama-desc').value.trim();
+      const link  = item.querySelector('.drama-link').value.trim();
+      const price = item.querySelector('.drama-price').value.trim();
+      if (name) dramaList.push({ id: item.dataset.id, name, description: desc, channelLink: link, price });
+    }
+
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + pw },
+        body: JSON.stringify({ vipButtonText: document.getElementById('vip-btn-text').value.trim(), dramaButtonText: document.getElementById('drama-btn-text').value.trim(), vipDescription: vipDesc, vipChannelLink: vipLink, paymentDetails, dramaList })
+      });
+      if (res.ok) showStatus('save-status', '\u2705 Settings saved!', 'ok');
+      else showStatus('save-status', '\u274C Failed to save.', 'error');
+    } catch { showStatus('save-status', '\u274C Cannot reach server.', 'error'); }
+  }
+
+  async function loadPayments() {
+    const el = document.getElementById('payments-list');
+    try {
+      const res = await fetch('/api/payments', { headers: { Authorization: 'Bearer ' + pw } });
+      if (!res.ok) { el.innerHTML = '<div class="empty-state">Failed to load payments.</div>'; return; }
+      const list = await res.json();
+
+      const pending = list.filter(p => !p.confirmed).length;
+      const badge = document.getElementById('pending-badge');
+      if (pending > 0) { badge.textContent = pending; badge.style.display = ''; }
+      else badge.style.display = 'none';
+
+      if (!list.length) { el.innerHTML = '<div class="empty-state">No payments yet.</div>'; return; }
+
+      el.innerHTML = '';
+      for (const p of list) {
+        const card = document.createElement('div');
+        card.className = 'payment-card';
+        card.id = 'pay-' + p.id;
+
+        const date = new Date(p.createdAt).toLocaleString();
+        const imgSrc = `/api/payments/${p.id}/photo`;
+
+        card.innerHTML = `
+          <img class="payment-thumb" src="${imgSrc}" alt="screenshot" onclick="openLightbox('${imgSrc}')" />
+          <div class="payment-info">
+            <div class="name">@${escHtml(p.username)} <small style="color:#6b7280;font-weight:400">(ID: ${p.userId})</small></div>
+            <div class="meta">&#x1F3AC; ${escHtml(p.itemName)} &nbsp;&middot;&nbsp; ${date}</div>
+            <div class="payment-actions">
+              ${p.confirmed
+                ? `<span class="btn btn-confirmed">\u2705 Confirmed</span><span style="font-size:.78rem;color:#6b7280">${new Date(p.confirmedAt).toLocaleString()}</span>`
+                : `<button class="btn btn-confirm" onclick="confirmPayment('${p.id}', this)">\u2705 Confirm &amp; Send Link</button>`
+              }
+            </div>
+          </div>`;
+        el.appendChild(card);
+      }
+    } catch(e) { el.innerHTML = '<div class="empty-state">Error loading payments.</div>'; }
+  }
+
+  async function confirmPayment(id, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Sending...';
+    try {
+      const res = await fetch(`/api/payments/${id}/confirm`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + pw }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        btn.className = 'btn btn-confirmed';
+        btn.textContent = '\u2705 Confirmed';
+        loadPayments();
+      } else {
+        btn.disabled = false;
+        btn.textContent = '\u2705 Confirm & Send Link';
+        alert('Error: ' + (data.detail || data.error));
+      }
+    } catch {
+      btn.disabled = false;
+      btn.textContent = '\u2705 Confirm & Send Link';
+    }
+  }
+
+  function openLightbox(src) {
+    document.getElementById('lightbox-img').src = src;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "vipButtonText": "👑  ဇာတ်လမ်း 15ပုဒ်ပါတဲ့ VIP Channel ဝင်ချင်ပါသလား?",
+  "dramaButtonText": "🎬 ဇာတ်လမ်းတစ်ပုဒ်ချင်းဝယ်ချင်ပါသလား?",
+  "vipDescription": "👑 VIP Channel\n\nခုတင်ထားသမျှ ongoing ဇာတ်လမ်းတွေအပါအဝင် ထပ်တင်မဲ့ဇာတ်လမ်းတွေရော\nစုစုပေါင်း 15ပုဒ် ပြည့်တဲ့ထိ တင်ပေးမဲ့ \nVIP Channelပါ ❤️❤️\nPrice - 5000 ks",
+  "vipChannelLink": "https://t.me/+KCO46BQw5ys2OWY1",
+  "paymentDetails": "KBZ Pay\n09987100251\nAye Min Aung\n\nWave accက မရှိလို့ပါ 😔❤️",
+  "dramaList": [
+    {
+      "id": "d1",
+      "name": "လင်တန်းနဲ့ သခင်လေး ယွဲ့တို",
+      "description": "",
+      "price": "1000ks",
+      "channelLink": "https://t.me/+drama1link"
+    },
+    {
+      "id": "d2",
+      "name": "စစ်သူကြီးကတော်က ကွာရှင်းချင်နေတယ်",
+      "description": "",
+      "price": "1000ks",
+      "channelLink": "https://t.me/+drama2link"
+    }
+  ]
+}
